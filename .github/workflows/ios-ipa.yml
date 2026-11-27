@@ -29,9 +29,12 @@ jobs:
         working-directory: mobile
         run: flutter create --platforms=ios --org com.dsmonvr --project-name dsm_remote .
 
-      - name: Set app display name
+      - name: Set app display name and private-network HTTP policy
         working-directory: mobile
-        run: /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName DSM Remote' ios/Runner/Info.plist
+        run: |
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName DSM Remote' ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsArbitraryLoads bool true' ios/Runner/Info.plist
 
       - name: Resolve Flutter dependencies
         working-directory: mobile
