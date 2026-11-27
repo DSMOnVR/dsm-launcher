@@ -41,8 +41,12 @@ jobs:
             '$exe = Join-Path $PSScriptRoot "dsm-remote-host.exe"',
             '$tailscale = Get-Command tailscale.exe -ErrorAction SilentlyContinue',
             'if (-not $tailscale) { throw "Install Tailscale and sign in before starting DSM Remote Host." }',
-            '$ip = (& $tailscale.Source ip -4 | Select-Object -First 1).Trim()',
-            'if (-not $ip) { throw "Tailscale is not connected. Connect Tailscale, then retry." }',
+            '$ip = $null',
+            'for ($attempt = 0; $attempt -lt 30 -and -not $ip; $attempt++) {',
+            '  $candidate = (& $tailscale.Source ip -4 2>$null | Select-Object -First 1)',
+            '  if ($LASTEXITCODE -eq 0 -and $candidate) { $ip = $candidate.Trim() } else { Start-Sleep -Seconds 2 }',
+            '}',
+            'if (-not $ip) { throw "Tailscale did not connect within 60 seconds. Sign in to Tailscale, then start the host again." }',
             '$env:DSM_REMOTE_BIND_IP = $ip',
             '& $exe'
           )
@@ -58,6 +62,7 @@ jobs:
             '$trigger = New-ScheduledTaskTrigger -AtLogOn',
             '$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest',
             'Register-ScheduledTask -TaskName "DSM Remote Host" -Action $action -Trigger $trigger -Principal $principal -Description "Starts DSM Remote Host on the private Tailscale network." -Force | Out-Null',
+            'New-NetFirewallRule -DisplayName "DSM Remote Host (Tailscale)" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8787 -RemoteAddress 100.64.0.0/10 -Profile Any -ErrorAction SilentlyContinue | Out-Null',
             'Write-Host "Installed. DSM Remote Host starts when you sign in to Windows."',
             'Write-Host "Status endpoint: http://<PC-Tailscale-IP>:8787/v1/status"'
           )
@@ -65,6 +70,7 @@ jobs:
           $uninstallLines = @(
             '#Requires -RunAsAdministrator',
             'Unregister-ScheduledTask -TaskName "DSM Remote Host" -Confirm:$false -ErrorAction SilentlyContinue',
+            'Remove-NetFirewallRule -DisplayName "DSM Remote Host (Tailscale)" -ErrorAction SilentlyContinue',
             'Remove-Item (Join-Path $env:ProgramFiles "DSM Remote Host") -Recurse -Force -ErrorAction SilentlyContinue',
             'Write-Host "DSM Remote Host removed."'
           )
