@@ -350,7 +350,7 @@ class _ConnectPageState extends State<ConnectPage> {
   }
 
   Widget _buildFeatureCards() {
-    return Row(
+    return const Row(
       children: [
         Expanded(
           child: _FeatureCard(
@@ -398,7 +398,7 @@ class _ConnectPageState extends State<ConnectPage> {
             runSpacing: 8,
             children: keys
                 .map(
-                  (key) => const Container(
+                  (key) => Container(
                     padding: EdgeInsets.symmetric(
                       horizontal: 13,
                       vertical: 9,
@@ -410,7 +410,7 @@ class _ConnectPageState extends State<ConnectPage> {
                     ),
                     child: Text(
                       key,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFFD7DDF0),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
