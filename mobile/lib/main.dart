@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 void main() => runApp(const DsmRemoteApp());
@@ -74,16 +77,57 @@ class _ConnectPageState extends State<ConnectPage> {
   Future<void> _connect() async {
     final host = _hostController.text.trim();
     if (host.isEmpty) {
-      setState(() => _message = 'Enter your PC address to continue.');
+      setState(() => _message = 'Enter your PC Tailscale IP or MagicDNS name.');
       return;
     }
+
     setState(() {
       _busy = true;
-      _message = 'Remote connection is not available in this preview yet.';
+      _message = 'Checking your PC host…';
     });
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    if (!mounted) return;
-    setState(() => _busy = false);
+
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+    try {
+      final hasScheme = host.contains('://');
+      final parsed = Uri.parse(hasScheme ? host : 'http://$host');
+      final uri = parsed.replace(
+        port: parsed.hasPort ? parsed.port : 8787,
+        path: '/v1/status',
+        query: null,
+        fragment: null,
+      );
+      final request = await client.getUrl(uri).timeout(const Duration(seconds: 6));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 6));
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) {
+        throw HttpException('Host returned HTTP ${response.statusCode}.');
+      }
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() {
+        _message = data['stage'] == 'host-online'
+            ? 'PC host is online. Screen streaming and remote input are not enabled yet.'
+            : 'PC responded, but it is not a supported DSM Remote host.';
+      });
+    } on SocketException {
+      if (mounted) {
+        setState(() => _message = 'Could not reach that PC. Check Tailscale and the host app.');
+      }
+    } on FormatException {
+      if (mounted) {
+        setState(() => _message = 'Invalid host address or response. Check the address and try again.');
+      }
+    } on HttpException catch (error) {
+      if (mounted) setState(() => _message = error.message);
+    } on Exception {
+      if (mounted) {
+        setState(() => _message = 'Connection timed out. Make sure the PC host is running.');
+      }
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
