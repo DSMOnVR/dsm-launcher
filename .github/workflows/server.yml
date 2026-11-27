@@ -31,53 +31,44 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build Windows host
         run: cargo build --release --manifest-path server/Cargo.toml
-      - name: Assemble host installer scripts
+      - name: Assemble host package
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item server/target/release/dsm-remote-host.exe dist/
-          @'
-          #Requires -RunAsAdministrator
-          $ErrorActionPreference = "Stop"
-          $installDir = Join-Path $env:ProgramFiles "DSM Remote Host"
-          New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-          Copy-Item (Join-Path $PSScriptRoot "dsm-remote-host.exe") (Join-Path $installDir "dsm-remote-host.exe") -Force
-          @'
-          $ErrorActionPreference = "Stop"
-          $exe = Join-Path $PSScriptRoot "dsm-remote-host.exe"
-          $tailscale = Get-Command tailscale.exe -ErrorAction SilentlyContinue
-          if (-not $tailscale) { throw "Install Tailscale and sign in before starting DSM Remote Host." }
-          $ip = (& $tailscale.Source ip -4 | Select-Object -First 1).Trim()
-          if (-not $ip) { throw "Tailscale is not connected. Connect Tailscale, then retry." }
-          $env:DSM_REMOTE_BIND_IP = $ip
-          & $exe
-          '@ | Set-Content (Join-Path $installDir "run-host.ps1") -Encoding UTF8
-          $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$installDir\run-host.ps1`""
-          $trigger = New-ScheduledTaskTrigger -AtLogOn
-          $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
-          Register-ScheduledTask -TaskName "DSM Remote Host" -Action $action -Trigger $trigger -Principal $principal -Description "Starts the DSM Remote host on the private Tailscale network." -Force | Out-Null
-          Write-Host "DSM Remote Host installed. It starts when you sign in to Windows."
-          Write-Host "Host status endpoint: http://<this-PC-Tailscale-IP>:8787/v1/status"
-          @'
-          $ErrorActionPreference = "Stop"
-          Unregister-ScheduledTask -TaskName "DSM Remote Host" -Confirm:$false -ErrorAction SilentlyContinue
-          Remove-Item (Join-Path $env:ProgramFiles "DSM Remote Host") -Recurse -Force -ErrorAction SilentlyContinue
-          Write-Host "DSM Remote Host removed."
-          '@ | Set-Content dist/uninstall-host.ps1 -Encoding UTF8
-          Copy-Item (Join-Path $installDir "run-host.ps1") dist/
-          @'
-          #Requires -RunAsAdministrator
-          $ErrorActionPreference = "Stop"
-          $installDir = Join-Path $env:ProgramFiles "DSM Remote Host"
-          New-Item -ItemType Directory -Force -Path $installDir | Out-Null
-          Copy-Item (Join-Path $PSScriptRoot "dsm-remote-host.exe") (Join-Path $installDir "dsm-remote-host.exe") -Force
-          Copy-Item (Join-Path $PSScriptRoot "run-host.ps1") (Join-Path $installDir "run-host.ps1") -Force
-          $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$installDir\run-host.ps1`""
-          $trigger = New-ScheduledTaskTrigger -AtLogOn
-          $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
-          Register-ScheduledTask -TaskName "DSM Remote Host" -Action $action -Trigger $trigger -Principal $principal -Description "Starts the DSM Remote host on the private Tailscale network." -Force | Out-Null
-          Write-Host "Installed. DSM Remote Host starts at Windows sign-in."
-          '@ | Set-Content dist/install-host.ps1 -Encoding UTF8
+          $runLines = @(
+            '$ErrorActionPreference = "Stop"',
+            '$exe = Join-Path $PSScriptRoot "dsm-remote-host.exe"',
+            '$tailscale = Get-Command tailscale.exe -ErrorAction SilentlyContinue',
+            'if (-not $tailscale) { throw "Install Tailscale and sign in before starting DSM Remote Host." }',
+            '$ip = (& $tailscale.Source ip -4 | Select-Object -First 1).Trim()',
+            'if (-not $ip) { throw "Tailscale is not connected. Connect Tailscale, then retry." }',
+            '$env:DSM_REMOTE_BIND_IP = $ip',
+            '& $exe'
+          )
+          $runLines | Set-Content dist/run-host.ps1 -Encoding UTF8
+          $installLines = @(
+            '#Requires -RunAsAdministrator',
+            '$ErrorActionPreference = "Stop"',
+            '$installDir = Join-Path $env:ProgramFiles "DSM Remote Host"',
+            'New-Item -ItemType Directory -Force -Path $installDir | Out-Null',
+            'Copy-Item (Join-Path $PSScriptRoot "dsm-remote-host.exe") (Join-Path $installDir "dsm-remote-host.exe") -Force',
+            'Copy-Item (Join-Path $PSScriptRoot "run-host.ps1") (Join-Path $installDir "run-host.ps1") -Force',
+            '$action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$installDir\run-host.ps1`""',
+            '$trigger = New-ScheduledTaskTrigger -AtLogOn',
+            '$principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest',
+            'Register-ScheduledTask -TaskName "DSM Remote Host" -Action $action -Trigger $trigger -Principal $principal -Description "Starts DSM Remote Host on the private Tailscale network." -Force | Out-Null',
+            'Write-Host "Installed. DSM Remote Host starts when you sign in to Windows."',
+            'Write-Host "Status endpoint: http://<PC-Tailscale-IP>:8787/v1/status"'
+          )
+          $installLines | Set-Content dist/install-host.ps1 -Encoding UTF8
+          $uninstallLines = @(
+            '#Requires -RunAsAdministrator',
+            'Unregister-ScheduledTask -TaskName "DSM Remote Host" -Confirm:$false -ErrorAction SilentlyContinue',
+            'Remove-Item (Join-Path $env:ProgramFiles "DSM Remote Host") -Recurse -Force -ErrorAction SilentlyContinue',
+            'Write-Host "DSM Remote Host removed."'
+          )
+          $uninstallLines | Set-Content dist/uninstall-host.ps1 -Encoding UTF8
       - name: Upload Windows host package
         uses: actions/upload-artifact@v4
         with:
