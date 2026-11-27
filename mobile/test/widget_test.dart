@@ -6,7 +6,7 @@ void main() {
     await tester.pumpWidget(const DsmRemoteApp());
 
     expect(find.text('DSM Remote'), findsOneWidget);
-    expect(find.text('Remote access,\\nmade simple.'), findsOneWidget);
+    expect(find.text('Remote access,\nmade simple.'), findsOneWidget);
     expect(find.text('Connect to your PC'), findsOneWidget);
     expect(find.text('Connect to PC'), findsOneWidget);
   });
