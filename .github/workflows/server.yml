@@ -76,6 +76,19 @@ jobs:
             'Write-Host "DSM Remote Host removed."'
           )
           $uninstallLines | Set-Content dist/uninstall-host.ps1 -Encoding UTF8
+      - name: Validate generated PowerShell scripts
+        shell: pwsh
+        run: |
+          foreach ($file in Get-ChildItem dist -Filter "*.ps1") {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              $errors | ForEach-Object { Write-Error $_.Message }
+              throw "PowerShell syntax validation failed for $($file.Name)"
+            }
+            Write-Host "Validated $($file.Name)"
+          }
       - name: Upload Windows host package
         uses: actions/upload-artifact@v4
         with:
