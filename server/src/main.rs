@@ -5,7 +5,9 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main]
 async fn main() {
     tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with_env_filter(
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")),
+        )
         .init();
 
     // Deliberately require an explicit bind address. Set this to the host's
@@ -21,7 +23,9 @@ async fn main() {
         .await
         .expect("Could not bind DSM_REMOTE_BIND");
 
-    axum::serve(listener, app).await.expect("Host server failed");
+    axum::serve(listener, app)
+        .await
+        .expect("Host server failed");
 }
 
 async fn status() -> Json<Status> {
