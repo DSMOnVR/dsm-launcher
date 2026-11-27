@@ -29,7 +29,7 @@ The Windows host package is published as the GitHub Actions artifact **DSM-Remot
 1. Install Tailscale on Windows and sign in to the same tailnet as the iPhone.
 2. Download and extract the **DSM-Remote-Windows-Host** artifact.
 3. Open PowerShell as Administrator in the extracted folder and run `./install-host.ps1`.
-4. The installer registers a Windows sign-in startup task and adds a firewall rule limited to Tailscale addresses (100.64.0.0/10).
+4. The installer registers a Windows boot startup task and adds a firewall rule limited to Tailscale addresses (100.64.0.0/10).
 5. In DSM Remote on iPhone, enter the PC's Tailscale IP or MagicDNS name and tap **Connect to PC**.
 
 The current host endpoint confirms that the PC is online. It does **not** yet capture or stream the desktop or accept remote mouse/keyboard input. Do not expose port 8787 to the public internet.
