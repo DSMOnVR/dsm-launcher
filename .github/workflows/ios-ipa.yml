@@ -1,0 +1,78 @@
+name: Build iOS IPA
+
+on:
+  push:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/ios-ipa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Analyze, test, build and verify IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate iOS project files
+        working-directory: mobile
+        run: flutter create --platforms=ios --org com.dsmonvr --project-name dsm_remote .
+
+      - name: Set app display name
+        working-directory: mobile
+        run: /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName DSM Remote' ios/Runner/Info.plist
+
+      - name: Resolve Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        working-directory: mobile
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Run Flutter tests
+        working-directory: mobile
+        run: flutter test
+
+      - name: Build unsigned release IPA
+        working-directory: mobile
+        run: flutter build ipa --release --no-codesign
+
+      - name: Verify IPA archive and app metadata
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          IPA="$(find build/ios/ipa -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+          test -n "$IPA"
+          test -s "$IPA"
+          echo "Found IPA: $IPA"
+          unzip -t "$IPA"
+          VERIFY_DIR="$(mktemp -d)"
+          trap 'rm -rf "$VERIFY_DIR"' EXIT
+          unzip -q "$IPA" -d "$VERIFY_DIR"
+          APP_INFO="$(find "$VERIFY_DIR/Payload" -maxdepth 2 -name Info.plist -print -quit)"
+          test -n "$APP_INFO"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP_INFO"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO"
+          echo "IPA archive and app metadata verification passed."
+
+      - name: Upload verified IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DSM-Remote-iOS-Unsigned-IPA
+          path: mobile/build/ios/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 14
