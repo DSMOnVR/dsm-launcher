@@ -45,19 +45,32 @@ jobs:
         working-directory: mobile
         run: flutter test
 
-      - name: Build unsigned release IPA
+      - name: Build unsigned iOS app
         working-directory: mobile
-        run: flutter build ipa --release --no-codesign
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$(find build/ios/iphoneos -maxdepth 1 -type d -name '*.app' -print -quit)"
+          test -n "$APP"
+          test -d "$APP"
+          OUT="$PWD/build/ios/ipa"
+          STAGE="$(mktemp -d)"
+          mkdir -p "$OUT" "$STAGE/Payload"
+          cp -R "$APP" "$STAGE/Payload/"
+          (cd "$STAGE" && /usr/bin/zip -qry "$OUT/DSM-Remote-Unsigned.ipa" Payload)
+          test -s "$OUT/DSM-Remote-Unsigned.ipa"
 
       - name: Verify IPA archive and app metadata
         working-directory: mobile
         shell: bash
         run: |
           set -euo pipefail
-          IPA="$(find build/ios/ipa -maxdepth 1 -type f -name '*.ipa' -print -quit)"
-          test -n "$IPA"
+          IPA="build/ios/ipa/DSM-Remote-Unsigned.ipa"
           test -s "$IPA"
-          echo "Found IPA: $IPA"
           unzip -t "$IPA"
           VERIFY_DIR="$(mktemp -d)"
           trap 'rm -rf "$VERIFY_DIR"' EXIT
@@ -67,7 +80,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$APP_INFO"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO"
-          echo "IPA archive and app metadata verification passed."
+          echo "Unsigned IPA archive and app metadata verification passed."
 
       - name: Upload verified IPA
         uses: actions/upload-artifact@v4
