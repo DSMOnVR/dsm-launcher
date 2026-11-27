@@ -23,10 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Install WebView2
-        uses: microsoft/setup-msbuild@v2
       - name: Install frontend dependencies
         working-directory: desktop
         run: npm install
