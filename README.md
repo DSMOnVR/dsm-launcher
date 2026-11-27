@@ -22,9 +22,17 @@ The repository currently contains an early UI and a Rust host status endpoint. I
 
 iOS does not let third-party apps freely inject touches or control the entire iPhone UI, nor can an app run an unrestricted always-on host service in the background. The supported phone-to-PC direction is the primary control mode. PC-to-iPhone can be implemented as user-started screen sharing/viewing, not unrestricted remote control.
 
-## PC startup
+## PC host setup (first host milestone)
 
-The intended PC host should be installable as a Windows startup task so it launches when you sign in. Do not expose host ports to the public internet.
+The Windows host package is published as the GitHub Actions artifact **DSM-Remote-Windows-Host** when the server workflow succeeds.
+
+1. Install Tailscale on Windows and sign in to the same tailnet as the iPhone.
+2. Download and extract the **DSM-Remote-Windows-Host** artifact.
+3. Open PowerShell as Administrator in the extracted folder and run `./install-host.ps1`.
+4. The installer registers a Windows sign-in startup task and adds a firewall rule limited to Tailscale addresses (100.64.0.0/10).
+5. In DSM Remote on iPhone, enter the PC's Tailscale IP or MagicDNS name and tap **Connect to PC**.
+
+The current host endpoint confirms that the PC is online. It does **not** yet capture or stream the desktop or accept remote mouse/keyboard input. Do not expose port 8787 to the public internet.
 
 ## Security
 
