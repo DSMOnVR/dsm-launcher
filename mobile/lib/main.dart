@@ -359,7 +359,7 @@ class _ConnectPageState extends State<ConnectPage> {
             subtitle: 'Built around your tailnet.',
           ),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12),
         Expanded(
           child: _FeatureCard(
             icon: Icons.desktop_windows_rounded,
@@ -399,18 +399,18 @@ class _ConnectPageState extends State<ConnectPage> {
             children: keys
                 .map(
                   (key) => Container(
-                    padding: EdgeInsets.symmetric(
+                    padding: const EdgeInsets.symmetric(
                       horizontal: 13,
                       vertical: 9,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: _surfaceRaised,
                       borderRadius: BorderRadius.all(Radius.circular(10)),
                       border: Border.fromBorderSide(BorderSide(color: Color(0xFF343D53))),
                     ),
                     child: Text(
                       key,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Color(0xFFD7DDF0),
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
