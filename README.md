@@ -1,48 +1,37 @@
 # DSM Remote
 
-Cross-platform remote access for devices you own or are authorized to administer.
+Private remote access between your Windows PC and **iPhone**, using your Tailscale network.
 
-## Selected design
+## Supported devices
 
-- **Name:** DSM Remote
-- **Clients:** Windows, Linux, iOS, and Android
-- **Network:** Tailscale (private tailnet; no public relay or inbound port forwarding)
-- **Host model:** a small agent runs on each computer you want to control
-- **Mobile networking:** install and sign in to the official Tailscale app on the phone, then connect DSM Remote to the host's Tailscale IP or MagicDNS name
+- **Windows PC:** host you can connect to from iPhone, and desktop client.
+- **iPhone:** connect to and control an authorized PC; optionally share the iPhone screen to a PC using Apple's supported screen-broadcast APIs.
+- **Android:** not part of this project.
 
-## Repository layout
+## Network
 
-- `server/` — Rust host-side service/API scaffold
-- `desktop/` — desktop client scaffold (Tauri + React)
-- `mobile/` — Flutter client scaffold for iOS and Android
-- `.github/workflows/` — CI build checks
+Install and sign in to the official Tailscale app on the iPhone and install Tailscale on the PC. Both devices must be signed in to the same tailnet. Use the PC's Tailscale IPv4 address or MagicDNS name.
 
-## Current status
+DSM Remote will not use a public relay or require router port forwarding. Tailscale provides private routing, but DSM Remote still needs its own authenticated pairing and session authorization.
 
-This is the initial implementation scaffold. It establishes the project layout and secure-networking assumptions; it is **not yet a complete remote desktop product**. Screen capture, input injection, pairing, and live streaming must be implemented and tested per operating system.
+## Current implementation status
 
-## Network setup
+The repository currently contains an early UI and a Rust host status endpoint. It is **not yet a complete remote desktop product**: live screen capture, video transport, remote mouse/keyboard input, secure pairing, and file transfer still need implementation and end-to-end testing. A successful app build does not mean remote control is working.
 
-1. Install Tailscale on each PC and phone and sign in to the same tailnet.
-2. On each PC, run the DSM Remote host service and bind it to the PC's Tailscale interface/address.
-3. In the mobile or desktop client, enter the host's Tailscale IP or MagicDNS name.
-4. Do not expose the service to the public internet or configure router port forwarding.
+## Important iPhone limitations
 
-Tailscale provides private connectivity; DSM Remote must still authenticate and authorize every control session. Do not treat possession of a tailnet address as application-level authorization.
+iOS does not let third-party apps freely inject touches or control the entire iPhone UI, nor can an app run an unrestricted always-on host service in the background. The supported phone-to-PC direction is the primary control mode. PC-to-iPhone can be implemented as user-started screen sharing/viewing, not unrestricted remote control.
+
+## PC startup
+
+The intended PC host should be installable as a Windows startup task so it launches when you sign in. Do not expose host ports to the public internet.
 
 ## Security
 
-- Use a unique pairing secret and short-lived session credentials.
-- Restrict the host listener to the Tailscale interface.
-- Keep OS-level permission prompts enabled for screen recording and input control.
-- Never commit private keys, pairing secrets, Apple certificates, provisioning profiles, or Tailscale auth keys.
-- Prefer Tailscale device approval and ACL/grant policies to limit which devices can reach host ports.
-
-## Platform limitations
-
-- Windows/Linux hosts can provide full control subject to OS permissions and desktop-session constraints.
-- Android control requires Android's explicit accessibility/screen-capture permissions and user-granted consent.
-- iOS does not permit a third-party app to freely control the entire iPhone UI remotely. DSM Remote can support permitted features (such as viewing/sharing within Apple's APIs), but cannot bypass iOS restrictions.
+- Bind the host listener only to the Tailscale interface.
+- Use authenticated pairing and short-lived session credentials before allowing remote input or file transfer.
+- Keep OS permission prompts enabled for screen recording and input control.
+- Never commit private keys, pairing secrets, Apple signing certificates, provisioning profiles, or Tailscale auth keys.
 
 ## Development
 
