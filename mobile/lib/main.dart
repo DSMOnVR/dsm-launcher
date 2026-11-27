@@ -147,7 +147,7 @@ class _ConnectPageState extends State<ConnectPage> {
             borderRadius: BorderRadius.circular(14),
             boxShadow: [
               BoxShadow(
-                color: _accent.withOpacity(0.22),
+                color: _accent.withValues(alpha: 0.22),
                 blurRadius: 20,
                 offset: const Offset(0, 7),
               ),
@@ -398,15 +398,15 @@ class _ConnectPageState extends State<ConnectPage> {
             runSpacing: 8,
             children: keys
                 .map(
-                  (key) => Container(
-                    padding: const EdgeInsets.symmetric(
+                  (key) => const Container(
+                    padding: EdgeInsets.symmetric(
                       horizontal: 13,
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
                       color: _surfaceRaised,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: const Color(0xFF343D53)),
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                      border: Border.fromBorderSide(BorderSide(color: Color(0xFF343D53))),
                     ),
                     child: Text(
                       key,
