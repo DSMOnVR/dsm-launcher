@@ -40,7 +40,7 @@ jobs:
             '$ErrorActionPreference = "Stop"',
             '$exe = Join-Path $PSScriptRoot "dsm-remote-host.exe"',
             '$tailscale = Get-Command tailscale.exe -ErrorAction SilentlyContinue',
-            '$tailscalePath = if ($tailscale) { $tailscale.Source } else { Join-Path $env:ProgramFiles "Tailscale IPN\\tailscale.exe" }',
+            '$tailscalePath = if ($tailscale) { $tailscale.Source } else { Join-Path (Join-Path $env:ProgramFiles "Tailscale IPN") "tailscale.exe" }',
             'if (-not (Test-Path $tailscalePath)) { throw "Install Tailscale and sign in before starting DSM Remote Host." }',
             '$ip = $null',
             'for ($attempt = 0; $attempt -lt 30 -and -not $ip; $attempt++) {',
